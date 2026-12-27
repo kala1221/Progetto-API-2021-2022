@@ -1,75 +1,45 @@
-# API Project 2021-2022
-Final Exam of Algorithms and Principles of Computer Science  
-**Grade: 30/30 with honors**
+# WordChecker — incremental dictionary filtering in C
 
-## Overview
-This project implements a word-guessing game designed to be both time-efficient and space-efficient. By carefully selecting and optimizing data structures and algorithms, the program delivers fast execution and minimal memory usage.
+Given a secret word and a stream of guesses, WordChecker reports the clues for each guess and counts how many dictionary words still fit **all** the clues. New words can enter the dictionary during a round.
 
-**Key Features:**
-- Efficient vocabulary management using a Binary Search Tree (BST).
-- Dynamic filtering of word candidates using a Doubly Linked List.
-- Optimized for operations like search, insertion, and filtering.
+The key distinction is between a **legal guess** and a **possible answer**. A word ruled out by the first clue can still be guessed later. [The implementation](progetto.c) keeps one node per word and links it into two data structures to answer these questions separately.
 
-## Data Structures
-### Binary Search Tree (BST)
-**Purpose:** Efficiently store and manage the vocabulary of allowable words.
+## Run a round
 
-**Advantages:**
-- Fast insertion and search operations (`O(log n)` on average).
-- Maintains a relatively balanced structure when built from sorted input.
+Use GCC or Clang on a POSIX system. The original implementation uses `getchar_unlocked` and assumes signed `char` for EOF and letter counts.
 
-**Implementation Details:**
-- Nodes store words and are arranged lexicographically.
-- Allows for efficient vocabulary searches during gameplay.
+```sh
+cc -std=gnu11 -O2 -fsigned-char progetto.c -o wordchecker
+./wordchecker < examples/session.in
+```
 
----
+[The example](examples/session.in) sets the secret to `apple` and guesses `alley`, `maple`, then `apple`. The program prints the following lines.
 
-### Doubly Linked List
-**Purpose:** Narrow down word candidates dynamically based on user clues.
+```text
++|/|/
+3
+ample
+angle
+apple
+/|+++
+1
+ok
+```
 
-**Advantages:**
-- Fast addition and removal of nodes.
-- Maintains an ordered sequence of possible words.
+The first `a` matches exactly (`+`). The first `l` is misplaced (`|`), consuming the only `l` in the secret. The second `l` therefore gets `/`. Three answers remain. The command `+stampa_filtrate` prints them in ASCII order. Guessing `maple` narrows the list to one.
 
-**Implementation Details:**
-- Nodes in the BST are shared with the linked list to reduce memory usage.
-- Includes pointers to the next (`listainternasucc`) and previous (`listainternaprec`) nodes.
+## How filtering works
 
----
+- **Dictionary.** An unbalanced binary search tree stores every legal word. A lookup or tree insertion costs **O(kh)** for word length **k** and tree height **h** measured in nodes. Inserting **n** sorted words produces a chain of height **n**.
+- **Candidates.** The first valid, incorrect guess scans the tree in reverse order and prepends compatible nodes to a doubly linked list. This costs **O(kn)**. Later guesses filter only the **m** surviving candidates in **O(km)**, in addition to the dictionary lookup. Removing a known node takes constant time.
+- **New words.** Each insertion during a round also checks accumulated position and frequency constraints. Inserting a compatible word into the ordered list can require scanning up to **m** candidates.
 
-## Algorithm Optimization
-### Time Complexity
-- Most operations are designed to run in `O(n log n)` or better.
-- Filtering operations utilize the doubly linked list for efficient traversal and updates.
+## Check the implementation
 
-### Space Complexity
-- Memory usage is minimized by sharing nodes between data structures.
-- Avoided unnecessary fields like parent pointers or balancing information.
+```sh
+python3 tests/test_wordchecker.py -v
+```
 
----
+The [tests](tests/test_wordchecker.py) compile a temporary binary and use only the Python 3.8+ standard library. They cover the example, invalid guesses, dictionary updates, round resets and ASCII ordering. A separate scoring function checks all **729** secret–guess pairs of three-letter words over `{a, b, c}`, including the candidate counts and lists after each incorrect guess.
 
-## Design Decisions
-### Why Not Red-Black Trees?
-- Additional memory requirements for balancing information were unnecessary.
-- The BST built from sorted input was already balanced enough for this project.
-
-### Why Avoid Parent Pointers?
-- Parent pointers increase memory usage.
-- No upward traversal was needed in the algorithms.
-
----
-
-## Efficiency Goals
-### Fast Execution
-- Optimized search and filtering algorithms ensure quick responses to user input.
-- Lightweight data structures reduce computational overhead.
-
-### Space Efficiency
-- Node sharing between BST and linked list minimizes memory usage.
-- Avoided redundant pointers and unnecessary data fields.
-
----
-
-## Conclusion
-This project successfully implements a time- and space-efficient word-guessing game by leveraging a Binary Search Tree and Doubly Linked List. The careful selection of data structures and optimizations allowed me to meet the objectives and constraints, resulting in a robust and high-performing application.
-
+Individual project for Algorithms and Principles of Computer Science, Politecnico di Milano, 2021–22. **Grade 30/30 with honors.** [Original specification in Italian](Assignment%20%28in%20italian%29.pdf)
